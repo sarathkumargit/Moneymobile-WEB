@@ -3,7 +3,7 @@ import { revalidatePath } from "next/cache";
 import { getSessionProfile } from "@/lib/auth/auth";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { allocatePayment, type ScheduleRow } from "@/lib/billing/schedule";
+import { syncScheduleRows } from "@/lib/billing/schedule-sync";
 import { evaluateOverdueLock } from "@/lib/billing/overdue-lock";
 import { nudgePhoneByAgreement } from "@/lib/devices/nudge";
 import { deviceSnapshot, missingSnapshotColumn, type DeviceSnapshot } from "@/lib/devices/device-snapshot";
@@ -72,9 +72,9 @@ export async function recordPayment(_p: ActionState, fd: FormData): Promise<Acti
   // lock: if every overdue month is now cleared, the phone unlocks on its next check-in.
   let unlockedForOverdue = false;
   try {
-    const { data: rows } = await supabase.from("installment_schedules").select("id,seq,due_date,amount,paid,status").eq("agreement_id", agreement_id);
-    const updates = allocatePayment((rows ?? []) as ScheduleRow[], amount);
-    for (const u of updates) await supabase.from("installment_schedules").update({ paid: u.paid, status: u.status }).eq("id", u.id);
+    // Rebuilt from the agreement balance (not added on top of what the rows say), so the same
+    // payment can never be counted twice: Rs 15,000 of Rs 23,500 always stays "partial".
+    await syncScheduleRows(createAdminClient(), agreement_id);
     // Use the admin client so the lock state is authoritative regardless of who recorded the payment.
     const result = await evaluateOverdueLock(createAdminClient(), agreement_id);
     unlockedForOverdue = result === "unlocked";

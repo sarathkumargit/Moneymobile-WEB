@@ -2,6 +2,7 @@ import { formatSLDate } from "@/lib/shared/srilanka-time";
 import { UserSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import { notArchived } from "@/lib/customers/archive";
 import { NewCustomerForm } from "@/components/customers/new-customer-form";
 import { Card, CardContent } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -16,10 +17,10 @@ const vBadge = { verified: "success", pending: "warning", rejected: "danger" } a
 
 export default async function EmployeeCustomersPage() {
   const supabase = createClient();
-  const { data } = await supabase
-    .from("customers")
-    .select("id,full_name,national_id,phone,verification,created_at")
-    .order("created_at", { ascending: false });
+  const { data } = await notArchived((hide) => {
+    const q = supabase.from("customers").select("id,full_name,national_id,phone,verification,created_at").order("created_at", { ascending: false });
+    return hide ? q.is("archived_at", null) : q;
+  });
   const rows = (data ?? []) as Row[];
 
   return (

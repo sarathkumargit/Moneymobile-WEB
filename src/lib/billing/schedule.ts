@@ -28,6 +28,29 @@ export function rowDisplayStatus(row: { due_date: string; due_at?: string | null
   return due.getTime() <= soon.getTime() ? "due" : "upcoming";
 }
 
+// The agreement's outstanding_balance is the source of truth for money received. Each row's paid
+// amount and status is worked out from it (money received = total_repayment - outstanding_balance,
+// spread oldest installment first), so a row that was wrongly marked "paid" (a payment counted twice,
+// a database trigger, a manual edit) can never stop the overdue lock or hide money still owed.
+// Rows are allocated in the order given — pass them sorted by seq. Returns new row objects; when the
+// agreement totals are missing it returns the rows unchanged.
+export function reconcileRows<T extends { amount: number | string | null; paid?: number | string | null; status: string }>(
+  rows: T[], totalRepayment: number | string | null | undefined, outstanding: number | string | null | undefined,
+): T[] {
+  const total = Number(totalRepayment);
+  const owed = Number(outstanding);
+  if (totalRepayment == null || outstanding == null || !isFinite(total) || !isFinite(owed) || total <= 0) return rows;
+  let left = Math.max(0, Math.round((total - Math.max(0, owed)) * 100) / 100);
+  if (owed <= 0) left = Number.POSITIVE_INFINITY; // fully paid: every row is paid
+  return rows.map((r) => {
+    const amt = Math.round(Number(r.amount || 0) * 100) / 100;
+    const pay = Math.min(amt, left);
+    left = left === Number.POSITIVE_INFINITY ? left : Math.round((left - pay) * 100) / 100;
+    const status = pay >= amt - 0.001 ? "paid" : pay > 0 ? "partial" : (r.status === "paid" || r.status === "partial" ? "pending" : r.status);
+    return { ...r, paid: Math.round(pay * 100) / 100, status };
+  });
+}
+
 // Spreads a cash payment across the schedule, oldest installment first. Returns the per-row
 // updates to apply. A row becomes 'paid' once its full amount is covered, else 'partial'.
 export function allocatePayment(rows: ScheduleRow[], amount: number): { id: string; paid: number; status: string }[] {

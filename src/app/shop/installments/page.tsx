@@ -1,3 +1,4 @@
+import { notArchived } from "@/lib/customers/archive";
 import { FileText } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { AgreementCalculatorForm } from "@/components/billing/agreement-calculator-form";
@@ -15,7 +16,7 @@ export default async function InstallmentsPage() {
   const session = await getSessionProfile();
   const [{ data: agreements }, { data: customers }, { data: devices }] = await Promise.all([
     supabase.from("installment_agreements").select("id,agreement_code,total_price,outstanding_balance,installment_amount,total_repayment,installment_months,status, customers(full_name)").order("created_at", { ascending: false }),
-    supabase.from("customers").select("id,full_name").order("full_name"),
+    notArchived((hide) => { const q = supabase.from("customers").select("id,full_name").order("full_name"); return hide ? q.is("archived_at", null) : q; }),
     supabase.from("devices").select("id,brand,model,imei1").order("created_at", { ascending: false }),
   ]);
   const rows = (agreements ?? []) as unknown as Row[];

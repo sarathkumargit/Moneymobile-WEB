@@ -1,6 +1,7 @@
 import { UserSquare } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import { notArchived } from "@/lib/customers/archive";
 import { NewCustomerForm } from "@/components/customers/new-customer-form";
 import { assignCustomer } from "@/app/shop/customers/actions";
 import { Card, CardContent } from "@/components/ui/card";
@@ -20,9 +21,12 @@ const vBadge = { verified: "success", pending: "warning", rejected: "danger" } a
 export default async function CustomersPage() {
   const supabase = createClient();
   const [{ data }, { data: employees }] = await Promise.all([
-    supabase.from("customers")
-      .select("id,full_name,national_id,phone,verification,created_at,assigned_employee_id, assigned:profiles!customers_assigned_employee_id_fkey(full_name)")
-      .order("created_at", { ascending: false }),
+    notArchived((hide) => {
+      const q = supabase.from("customers")
+        .select("id,full_name,national_id,phone,verification,created_at,assigned_employee_id, assigned:profiles!customers_assigned_employee_id_fkey(full_name)")
+        .order("created_at", { ascending: false });
+      return hide ? q.is("archived_at", null) : q; // removed (fully paid) customers live in Reports
+    }),
     supabase.from("profiles").select("id,full_name").eq("role", "employee").order("full_name"),
   ]);
   const rows = (data ?? []) as unknown as Row[];

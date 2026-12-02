@@ -1,3 +1,4 @@
+import { notArchived } from "@/lib/customers/archive";
 import { UserSquare, HardDrive } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { StatCard } from "@/components/shared/stat-card";
@@ -8,7 +9,7 @@ export const dynamic = "force-dynamic";
 export default async function EmployeeOverview() {
   const supabase = createClient();
   const [customers, devices] = await Promise.all([
-    supabase.from("customers").select("*", { count: "exact", head: true }),
+    notArchived((hide) => { const q = supabase.from("customers").select("*", { count: "exact", head: true }); return hide ? q.is("archived_at", null) : q; }),
     supabase.from("devices").select("*", { count: "exact", head: true }),
   ]);
 

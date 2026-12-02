@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 import { getSessionProfile } from "@/lib/auth/auth";
 import { signedDocUrl } from "@/lib/shared/storage";
 import { CustomerManage } from "@/components/customers/customer-manage";
+import { restoreCustomer } from "@/app/shop/customers/actions";
 import { AgreementCalculatorForm } from "@/components/billing/agreement-calculator-form";
 import { withDeviceRisk } from "@/lib/devices/model-risk";
 import { NewPaymentForm } from "@/components/billing/new-payment-form";
@@ -23,7 +24,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { formatCurrency } from "@/lib/shared/utils";
 import { linkPhoneToAgreement } from "@/app/shop/installments/actions";
-import { rowDisplayStatus } from "@/lib/billing/schedule";
+import { rowDisplayStatus, reconcileRows } from "@/lib/billing/schedule";
 
 const sBadge: Record<string, "success" | "warning" | "danger" | "neutral"> = { active: "success", completed: "neutral", defaulted: "danger", released: "neutral", cancelled: "neutral", draft: "warning" };
 // The app checks in every ~60s while its service runs, so 5 min without a sync means it is not reachable right now.
@@ -212,7 +213,12 @@ export async function CustomerDetail({ id, backHref }: { id: string; backHref: s
       <div className="rounded-xl bg-primary/10 px-5 py-3 text-right"><p className="text-xs text-muted-foreground">Total due</p><p className="text-2xl font-bold text-primary">{formatCurrency(totalDue)}</p></div>
     </div></CardContent></Card>
 
-    {canManage && <CustomerManage customer={{ id: customer.id, full_name: customer.full_name, national_id: customer.national_id, phone: customer.phone, email: customer.email, address: customer.address }} />}
+    {(customer as { archived_at?: string | null }).archived_at ? (
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:bg-amber-950/30 dark:text-amber-200">
+        <span>Removed from Customers on {formatSLDate((customer as { archived_at?: string | null }).archived_at)} after paying in full. Kept here and in Reports.</span>
+        {canManage && <form action={restoreCustomer}><input type="hidden" name="customer_id" value={customer.id} /><Button type="submit" size="sm" variant="outline">Restore to Customers</Button></form>}
+      </div>
+    ) : canManage && <CustomerManage hasAgreements={(agreements ?? []).length > 0} customer={{ id: customer.id, full_name: customer.full_name, national_id: customer.national_id, phone: customer.phone, email: customer.email, address: customer.address }} />}
 
     {(custNicUrl || guars.length > 0) && (
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><FileText className="h-4 w-4" /> ID documents &amp; guarantor</CardTitle></CardHeader><CardContent className="space-y-5">
@@ -370,7 +376,8 @@ export async function CustomerDetail({ id, backHref }: { id: string; backHref: s
     <div className="grid gap-6 lg:grid-cols-2">
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><FileText className="h-4 w-4" /> Installment agreements &amp; payment schedule</CardTitle></CardHeader><CardContent className="space-y-6">
         {agr.length === 0 ? <p className="text-sm text-muted-foreground">No agreements yet.</p> : agr.map((a) => {
-          const rows = schedByAgr[a.id] ?? [];
+          // Paid / Partial worked out from the agreement balance, so the page matches what really came in.
+          const rows = reconcileRows(schedByAgr[a.id] ?? [], a.total_repayment, a.outstanding_balance);
           const grace = a.grace_days ?? 0;
           const paidCount = rows.filter((r) => r.status === "paid").length;
           const overdueCount = rows.filter((r) => rowDisplayStatus(r, grace) === "overdue").length;

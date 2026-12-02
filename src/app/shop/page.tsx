@@ -1,3 +1,4 @@
+import { notArchived } from "@/lib/customers/archive";
 import { Users, HardDrive, FileText, Wallet } from "lucide-react";
 import { createClient } from "@/lib/supabase/server";
 import { StatCard } from "@/components/shared/stat-card";
@@ -11,7 +12,7 @@ export const dynamic = "force-dynamic";
 export default async function ShopOverview() {
   const supabase = createClient();
   const [customers, devices, agreementsActive, totals, recent] = await Promise.all([
-    supabase.from("customers").select("*", { count: "exact", head: true }),
+    notArchived((hide) => { const q = supabase.from("customers").select("*", { count: "exact", head: true }); return hide ? q.is("archived_at", null) : q; }),
     supabase.from("devices").select("*", { count: "exact", head: true }),
     supabase.from("installment_agreements").select("*", { count: "exact", head: true }).eq("status", "active"),
     getDashboardTotals(supabase),

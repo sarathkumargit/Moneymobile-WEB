@@ -1,5 +1,6 @@
 import "server-only";
 import { countOverdue } from "@/lib/billing/schedule";
+import { syncScheduleRows } from "@/lib/billing/schedule-sync";
 
 type Admin = ReturnType<typeof import("@/lib/supabase/admin").createAdminClient>;
 
@@ -34,7 +35,9 @@ export async function evaluateOverdueLock(admin: Admin, agreementId: string): Pr
   // Released/completed/cancelled agreements are not enforced.
   if (!["active"].includes(a.status)) return "unchanged";
 
-  let sched = (await admin.from("installment_schedules").select("due_date,due_at,status").eq("agreement_id", agreementId)).data as { due_date: string; due_at?: string | null; status: string }[] | null;
+  // Rows corrected from the agreement balance (a part-paid month stays "partial" and still locks).
+  let sched: { due_date: string; due_at?: string | null; status: string }[] | null = await syncScheduleRows(admin, agreementId);
+  if (sched === null) sched = (await admin.from("installment_schedules").select("due_date,due_at,status").eq("agreement_id", agreementId)).data as { due_date: string; due_at?: string | null; status: string }[] | null;
   if (sched === null) {
     // due_at column not present yet (migration 0015): fall back to date-only.
     sched = (await admin.from("installment_schedules").select("due_date,status").eq("agreement_id", agreementId)).data as { due_date: string; status: string }[] | null;

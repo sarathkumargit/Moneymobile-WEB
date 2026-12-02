@@ -1,5 +1,5 @@
 import { createHash, randomBytes } from "crypto";
-import { firstOverdueAt, overdueMoments } from "@/lib/billing/schedule";
+import { firstOverdueAt, overdueMoments, reconcileRows } from "@/lib/billing/schedule";
 
 export const sha256 = (s: string) => createHash("sha256").update(s).digest("hex");
 export const newToken = () => randomBytes(24).toString("hex");
@@ -20,12 +20,13 @@ export async function buildAgreementStatus(admin: Admin, agreementId: string | n
   // due_at (exact due time) comes from migration 0015; fall back to date-only until it has run.
   // paid (part-payments, migration 0014) is read when present so the phone shows what is really left.
   const loadSchedule = async (): Promise<SchedRow[]> => {
-    const withPaid = await admin.from("installment_schedules").select("due_date,due_at,amount,paid,status").eq("agreement_id", agreementId).neq("status", "paid").order("due_date", { ascending: true });
-    if (!withPaid.error) return (withPaid.data ?? []) as SchedRow[];
-    const full = await admin.from("installment_schedules").select("due_date,due_at,amount,status").eq("agreement_id", agreementId).neq("status", "paid").order("due_date", { ascending: true });
-    if (!full.error) return (full.data ?? []) as SchedRow[];
-    const basic = await admin.from("installment_schedules").select("due_date,amount,status").eq("agreement_id", agreementId).neq("status", "paid").order("due_date", { ascending: true });
-    return (basic.data ?? []) as SchedRow[];
+    const withPaid = await admin.from("installment_schedules").select("due_date,due_at,amount,paid,status").eq("agreement_id", agreementId).order("seq", { ascending: true });
+    // Every row (paid ones too), corrected from the agreement balance, then only what is still owed.
+    if (!withPaid.error) return reconcileRows((withPaid.data ?? []) as SchedRow[], a.total_repayment, a.outstanding_balance).filter((r) => r.status !== "paid");
+    const full = await admin.from("installment_schedules").select("due_date,due_at,amount,status").eq("agreement_id", agreementId).order("seq", { ascending: true });
+    if (!full.error) return ((full.data ?? []) as SchedRow[]).filter((r) => r.status !== "paid");
+    const basic = await admin.from("installment_schedules").select("due_date,amount,status").eq("agreement_id", agreementId).order("seq", { ascending: true });
+    return ((basic.data ?? []) as SchedRow[]).filter((r) => r.status !== "paid");
   };
   // Open unlock window (staff Unlock / unlock code). Separate query so a database without the column
   // (migration 0018 not run) still returns the agreement exactly as before.
