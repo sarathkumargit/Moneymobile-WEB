@@ -11,22 +11,23 @@ export function StatCard({
   hint?: string;
   tone?: "default" | "success" | "warning" | "danger";
 }) {
+  // Glossy iOS-style icon tiles (UI only).
   const toneClasses: Record<string, string> = {
-    default: "bg-primary/10 text-primary",
-    success: "bg-emerald-100 text-emerald-700",
-    warning: "bg-amber-100 text-amber-700",
-    danger: "bg-red-100 text-red-700", 
+    default: "glass-icon-blue",
+    success: "glass-icon-green",
+    warning: "glass-icon-orange",
+    danger: "glass-icon-red",
   };
   return (
     <Card>
-      <CardContent className="flex items-start justify-between p-5">
-        <div>
-          <p className="text-sm text-muted-foreground">{label}</p>
-          <p className="mt-1 text-2xl font-bold tracking-tight">{value}</p>
-          {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
-        </div>
-        <div className={cn("flex h-10 w-10 items-center justify-center rounded-lg", toneClasses[tone])}>
+      <CardContent className="flex flex-col gap-3 p-5">
+        <div className={cn("glass-icon h-11 w-11", toneClasses[tone])}>
           <Icon className="h-5 w-5" />
+        </div>
+        <div className="min-w-0">
+          <p className="truncate text-[26px] font-bold leading-tight tracking-tight text-slate-900">{value}</p>
+          <p className="mt-0.5 text-sm font-medium text-slate-600">{label}</p>
+          {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
         </div>
       </CardContent>
     </Card>

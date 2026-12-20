@@ -10,21 +10,27 @@
   --card-foreground: 0 0% 11%;
   --primary: 211 100% 45%;             /* Apple blue               #0071E3 */
   --primary-foreground: 0 0% 100%;
-  --secondary: 240 5% 94%;
+  --secondary: 210 60% 97%;
   --secondary-foreground: 0 0% 11%;
-  --muted: 240 5% 95%;
-  --muted-foreground: 240 2% 44%;      /* secondaryLabel           #6E6E73 */
+  --muted: 212 70% 95%;
+  --muted-foreground: 215 12% 40%;      /* secondaryLabel           #6E6E73 */
   --accent: 211 100% 96%;
   --accent-foreground: 211 100% 36%;
   --destructive: 3 100% 59%;           /* systemRed                #FF3B30 */
   --destructive-foreground: 0 0% 100%;
-  --border: 240 6% 90%;
-  --input: 240 6% 88%;
+  --border: 214 35% 86%;
+  --input: 214 35% 84%;
   --ring: 211 100% 50%;
   --radius: 0.875rem;
+
+  /* Liquid Glass tokens */
+  --glass-fill-top: rgba(255, 255, 255, 0.62);
+  --glass-fill-bottom: rgba(255, 255, 255, 0.34);
+  --glass-edge: rgba(255, 255, 255, 0.70);
+  --glass-shadow: 0 18px 40px -18px rgba(22, 64, 128, 0.35), 0 2px 8px rgba(22, 64, 128, 0.06);
 }
 
-* { border-color: hsl(var(--border)); }
+* { border-color: rgba(30, 70, 130, 0.12); }
 
 html { -webkit-text-size-adjust: 100%; }
 
@@ -50,3 +56,138 @@ h1, h2, h3 { letter-spacing: -0.022em; }
 
 /* Thin, unobtrusive scrollbars */
 * { scrollbar-width: thin; scrollbar-color: rgba(0,0,0,0.2) transparent; }
+
+/* ───────────────────────── Liquid Glass (UI only) ───────────────────────── */
+
+/* Light-blue scene behind the dashboard. Fixed so the glass shows depth while scrolling. */
+.liquid-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    radial-gradient(60% 50% at 15% 10%, rgba(255, 255, 255, 0.35), transparent 70%),
+    radial-gradient(50% 45% at 90% 90%, rgba(120, 190, 255, 0.25), transparent 70%),
+    url("/liquid-bg.webp") center / cover no-repeat,
+    linear-gradient(180deg, #8DB8EC 0%, #C8DEF8 100%);
+}
+.liquid-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: rgba(235, 244, 255, 0.18);
+}
+
+@layer components {
+  /* Glass surface: frosted fill, bright top rim, soft blue drop shadow */
+  .liquid-glass {
+    position: relative;
+    isolation: isolate;
+    background: linear-gradient(150deg, var(--glass-fill-top) 0%, var(--glass-fill-bottom) 100%);
+    -webkit-backdrop-filter: blur(26px) saturate(180%);
+    backdrop-filter: blur(26px) saturate(180%);
+    border: 1px solid var(--glass-edge);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.95),
+      inset 0 -1px 0 rgba(255, 255, 255, 0.25),
+      inset 0 0 0 0.5px rgba(255, 255, 255, 0.35),
+      var(--glass-shadow);
+  }
+  /* Specular rim: light catches the top-left and bottom-right edges */
+  .liquid-glass::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    padding: 1.2px;
+    background: linear-gradient(135deg,
+      rgba(255, 255, 255, 0.95) 0%,
+      rgba(255, 255, 255, 0.15) 32%,
+      rgba(255, 255, 255, 0) 55%,
+      rgba(255, 255, 255, 0.55) 100%);
+    -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask-composite: exclude;
+    pointer-events: none;
+  }
+  /* Denser glass for panels that hold lots of text (drawer, toasts) */
+  .liquid-glass-strong {
+    --glass-fill-top: rgba(255, 255, 255, 0.82);
+    --glass-fill-bottom: rgba(255, 255, 255, 0.62);
+  }
+
+  /* Glossy app-icon tile, like the colored circles on iOS */
+  .glass-icon {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 9999px;
+    color: #fff;
+    box-shadow:
+      inset 0 1px 1px rgba(255, 255, 255, 0.65),
+      inset 0 -2px 4px rgba(0, 0, 0, 0.12),
+      0 8px 18px -6px var(--icon-glow, rgba(10, 132, 255, 0.55));
+  }
+  .glass-icon::after {
+    content: "";
+    position: absolute;
+    left: 14%; right: 14%; top: 6%;
+    height: 46%;
+    border-radius: 9999px;
+    background: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0));
+    pointer-events: none;
+  }
+  .glass-icon > svg { position: relative; z-index: 1; filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.15)); }
+  .glass-icon-blue   { background: linear-gradient(160deg, #5AC8FA 0%, #0A84FF 55%, #0060DF 100%); --icon-glow: rgba(10, 132, 255, 0.55); }
+  .glass-icon-green  { background: linear-gradient(160deg, #5EE6B4 0%, #1CC48B 55%, #0E9F6E 100%); --icon-glow: rgba(28, 196, 139, 0.5); }
+  .glass-icon-orange { background: linear-gradient(160deg, #FFD36B 0%, #FF9F0A 55%, #F07800 100%); --icon-glow: rgba(255, 159, 10, 0.5); }
+  .glass-icon-red    { background: linear-gradient(160deg, #FF8A9B 0%, #FF375F 55%, #E0244A 100%); --icon-glow: rgba(255, 55, 95, 0.5); }
+  .glass-icon-purple { background: linear-gradient(160deg, #C49BFF 0%, #8E5CF7 55%, #6E3BE0 100%); --icon-glow: rgba(142, 92, 247, 0.5); }
+
+  /* Gloss layer for filled buttons: works on any background color a page sets */
+  .btn-gloss {
+    background-image: linear-gradient(180deg, rgba(255, 255, 255, 0.28) 0%, rgba(255, 255, 255, 0.06) 50%, rgba(0, 0, 0, 0.04) 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      inset 0 -1px 0 rgba(0, 0, 0, 0.08),
+      0 8px 18px -8px rgba(0, 90, 200, 0.55);
+  }
+  .btn-glass {
+    -webkit-backdrop-filter: blur(18px) saturate(170%);
+    backdrop-filter: blur(18px) saturate(170%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.9),
+      0 4px 12px -6px rgba(22, 64, 128, 0.25);
+  }
+
+  /* Active navigation pill */
+  .nav-pill-active {
+    color: #fff;
+    background: linear-gradient(180deg, #4BA3FF 0%, #0A7AFF 100%);
+    box-shadow:
+      inset 0 1px 0 rgba(255, 255, 255, 0.5),
+      0 10px 22px -10px rgba(10, 122, 255, 0.9);
+  }
+}
+
+/* Form fields that pages style with bg-card / bg-background / bg-secondary sit on glass too */
+select.bg-card, select.bg-background, select.bg-secondary,
+textarea.bg-card, textarea.bg-background, textarea.bg-secondary,
+input.bg-card, input.bg-background {
+  background-color: rgba(255, 255, 255, 0.6);
+  border-color: rgba(255, 255, 255, 0.75);
+  box-shadow: inset 0 1px 2px rgba(22, 64, 128, 0.08);
+}
+select:focus-visible, textarea:focus-visible { background-color: rgba(255, 255, 255, 0.9); }
+
+/* Tables inside glass: faint dividers and a soft row highlight */
+.liquid-glass table thead tr { border-color: rgba(30, 70, 130, 0.12); }
+.liquid-glass table tbody tr { border-color: rgba(30, 70, 130, 0.07); transition: background-color 0.15s ease; }
+.liquid-glass table tbody tr:hover { background-color: rgba(255, 255, 255, 0.38); }
+
+/* Browsers without backdrop-filter get a solid, readable surface */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .liquid-glass { background: rgba(255, 255, 255, 0.92); }
+}
