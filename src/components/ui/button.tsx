@@ -8,8 +8,8 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default: "btn-gloss bg-[#0A7AFF] text-primary-foreground hover:brightness-110",
-        outline: "btn-glass border border-white/70 bg-white/45 text-foreground hover:bg-white/70",
-        secondary: "btn-glass border border-white/60 bg-white/55 text-secondary-foreground hover:bg-white/75",
+        outline: "btn-glass border border-white/80 bg-white/70 text-foreground hover:bg-white/90",
+        secondary: "btn-glass border border-white/70 bg-white/75 text-secondary-foreground hover:bg-white/90",
         ghost: "hover:bg-white/50 hover:text-foreground",
         destructive: "btn-gloss bg-[#FF3B30] text-destructive-foreground hover:brightness-110",
       },

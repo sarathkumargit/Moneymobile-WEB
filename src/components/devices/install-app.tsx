@@ -60,6 +60,14 @@ const BRANDS: Brand[] = [
       <>Settings → System → Developer options: turn on <i>USB debugging</i>, <i>Allow ADB debugging in charge only mode</i> (if shown) and <i>Stay awake</i>.</>,
     ],
   },
+  {
+    name: "ZTE / nubia",
+    steps: [
+      <>Settings → About phone → tap <i>Build number</i> 7 times (on some models it is under <i>Version</i>).</>,
+      <>Settings → System → Developer options: turn on <i>USB debugging</i> and <i>Stay awake</i>.</>,
+      <>After setup, if the phone shows in <i>Device Mgmt → Needs linking</i>, press <i>Link</i> and choose the customer&apos;s phone.</>,
+    ],
+  },
 ];
 
 export async function InstallApp() {

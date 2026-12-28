@@ -21,7 +21,7 @@ export function DashboardShell({
       <Sidebar role={role} userName={userName} />
       <div className="flex-1 flex flex-col min-w-0">
         <header className="sticky top-0 z-20 px-3 pt-3 sm:px-4">
-          <div className="liquid-glass flex h-16 items-center justify-between gap-3 rounded-[22px] px-4 sm:px-5">
+          <div className="liquid-glass liquid-glass-strong flex h-16 items-center justify-between gap-3 rounded-[22px] px-4 sm:px-5">
           <div className="flex min-w-0 items-center gap-3">
             <MobileNav role={role} userName={userName} />
             <div className="min-w-0">

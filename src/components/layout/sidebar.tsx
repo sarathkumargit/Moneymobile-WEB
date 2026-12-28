@@ -14,7 +14,7 @@ export function Sidebar({ role, userName }: { role: Role; userName: string }) {
 
   return (
     <aside className="sticky top-0 hidden h-screen w-[17rem] shrink-0 p-3 pr-0 md:flex">
-      <div className="liquid-glass flex w-full flex-col overflow-hidden rounded-[28px]">
+      <div className="liquid-glass liquid-glass-strong flex w-full flex-col overflow-hidden rounded-[28px]">
       <div className="flex h-20 items-center gap-3 px-5">
         <div className="glass-icon glass-icon-blue h-11 w-11">
           <Smartphone className="h-5 w-5" />

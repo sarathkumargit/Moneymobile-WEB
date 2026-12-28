@@ -43,7 +43,6 @@ export const navByRole: Record<Role, NavItem[]> = {
   shop_admin: [
     { label: "Overview", href: "/shop", icon: LayoutDashboard },
     { label: "Inventory", href: "/shop/inventory", icon: Boxes },
-    { label: "Phone Models", href: "/shop/models", icon: Smartphone },
     { label: "Devices", href: "/shop/devices", icon: HardDrive },
     { label: "Device Mgmt", href: "/shop/device-management", icon: MonitorSmartphone },
     { label: "Unlock Tests", href: "/shop/protection-tests", icon: ShieldAlert },

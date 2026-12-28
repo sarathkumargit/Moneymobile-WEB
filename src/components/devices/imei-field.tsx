@@ -1,0 +1,108 @@
+"use client";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ScanLine, X } from "lucide-react";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Button } from "@/components/ui/button";
+import { imeiChecksumOk, imeiProblem } from "@/lib/shared/imei";
+
+// IMEI input with a camera Scan button and a typo check. A wrong IMEI can't be corrected after it is
+// saved (the IMEI registry refuses changes), so the form won't submit while the check fails.
+export function ImeiField({ id, label, value, other, onChange }: {
+  id: string; label: string; value: string; other: string; onChange: (v: string) => void;
+}) {
+  const ref = useRef<HTMLInputElement>(null);
+  const [touched, setTouched] = useState(false);
+  const [scanning, setScanning] = useState(false);
+  const problem = imeiProblem(value) ?? (value && value === other ? "IMEI 1 and IMEI 2 can't be the same." : null);
+
+  useEffect(() => { ref.current?.setCustomValidity(problem ?? ""); }, [problem]);
+
+  return (
+    <div className="space-y-1.5">
+      <Label htmlFor={id}>{label}</Label>
+      <div className="flex gap-2">
+        <Input ref={ref} id={id} name={id} inputMode="numeric" autoComplete="off" placeholder="15 digits" value={value}
+          onChange={(e) => onChange(e.target.value.replace(/\D/g, ""))} onBlur={() => setTouched(true)} />
+        <Button type="button" variant="outline" size="icon" className="shrink-0" title="Scan the IMEI barcode" aria-label={`Scan ${label}`}
+          onClick={() => setScanning(true)}>
+          <ScanLine />
+        </Button>
+      </div>
+      {problem && (touched || value.length >= 15) && <p className="text-xs text-red-600">{problem}</p>}
+      {scanning && (
+        <ImeiScanner ignore={other} onClose={() => setScanning(false)}
+          onResult={(imei) => { onChange(imei); setTouched(true); setScanning(false); }} />
+      )}
+    </div>
+  );
+}
+
+function cameraError(e: unknown): string {
+  const name = (e as { name?: string })?.name;
+  if (name === "NotAllowedError") return "Camera access was blocked. Allow the camera for this site in the browser settings, then try again.";
+  return "No camera is available here. Open MoneyMobile on a phone and scan there, or type the IMEI.";
+}
+
+// Reads the IMEI barcode (Code 128) from the phone box label or the *#06# screen. Only a valid 15-digit
+// IMEI is accepted, so the box's other barcodes (EAN, serial) are skipped automatically.
+function ImeiScanner({ ignore, onResult, onClose }: { ignore: string; onResult: (imei: string) => void; onClose: () => void }) {
+  const videoRef = useRef<HTMLVideoElement>(null);
+  const done = useRef<(imei: string) => void>(onResult);
+  done.current = onResult;
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    let found = false;
+    let controls: { stop: () => void } | undefined;
+    (async () => {
+      try {
+        if (!navigator.mediaDevices?.getUserMedia) throw new Error("no camera");
+        const { BrowserMultiFormatOneDReader } = await import("@zxing/browser");
+        if (cancelled || !videoRef.current) return;
+        controls = await new BrowserMultiFormatOneDReader().decodeFromConstraints(
+          { video: { facingMode: { ideal: "environment" } } }, videoRef.current,
+          (result) => {
+            const digits = result?.getText().replace(/\D/g, "") ?? "";
+            if (found || !imeiChecksumOk(digits) || digits === ignore) return;
+            found = true;
+            controls?.stop();
+            done.current(digits);
+          });
+        if (cancelled || found) controls.stop();
+      } catch (e) {
+        if (!cancelled) setError(cameraError(e));
+      }
+    })();
+    return () => { cancelled = true; controls?.stop(); };
+  }, [ignore]);
+
+  // Portal to <body>: glass cards use backdrop-filter, which would trap a fixed overlay inside the card.
+  return createPortal(
+    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4" role="dialog" aria-modal="true" aria-label="Scan IMEI">
+      <div className="w-full max-w-md rounded-2xl bg-white p-4 shadow-xl">
+        <div className="mb-3 flex items-center justify-between">
+          <p className="font-semibold">Scan IMEI</p>
+          <button type="button" onClick={onClose} className="text-muted-foreground hover:text-foreground" aria-label="Close"><X className="h-5 w-5" /></button>
+        </div>
+        {error ? (
+          <p className="rounded-lg bg-red-50 px-3 py-2.5 text-sm text-red-700">{error}</p>
+        ) : (
+          <>
+            <div className="relative overflow-hidden rounded-xl bg-black">
+              <video ref={videoRef} className="aspect-[4/3] w-full object-cover" muted playsInline />
+              <div className="pointer-events-none absolute inset-x-6 top-1/2 h-0.5 -translate-y-1/2 bg-red-500/80" />
+            </div>
+            <p className="mt-3 text-sm text-muted-foreground">
+              Point the camera at the IMEI barcode on the phone box or on the <b>*#06#</b> screen. If the box has two IMEI
+              barcodes, cover the one you don&apos;t want.
+            </p>
+          </>
+        )}
+      </div>
+    </div>,
+    document.body,
+  );
+}

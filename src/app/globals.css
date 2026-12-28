@@ -13,7 +13,7 @@
   --secondary: 210 60% 97%;
   --secondary-foreground: 0 0% 11%;
   --muted: 212 70% 95%;
-  --muted-foreground: 215 12% 40%;      /* secondaryLabel           #6E6E73 */
+  --muted-foreground: 215 14% 34%;      /* secondaryLabel, darker for text on glass */
   --accent: 211 100% 96%;
   --accent-foreground: 211 100% 36%;
   --destructive: 3 100% 59%;           /* systemRed                #FF3B30 */
@@ -23,9 +23,9 @@
   --ring: 211 100% 50%;
   --radius: 0.875rem;
 
-  /* Liquid Glass tokens */
-  --glass-fill-top: rgba(255, 255, 255, 0.62);
-  --glass-fill-bottom: rgba(255, 255, 255, 0.34);
+  /* Liquid Glass tokens: mostly-opaque frost so text never shows through; the glass is the accent, not the surface */
+  --glass-fill-top: rgba(255, 255, 255, 0.88);
+  --glass-fill-bottom: rgba(255, 255, 255, 0.78);
   --glass-edge: rgba(255, 255, 255, 0.70);
   --glass-shadow: 0 18px 40px -18px rgba(22, 64, 128, 0.35), 0 2px 8px rgba(22, 64, 128, 0.06);
 }
@@ -75,7 +75,7 @@ h1, h2, h3 { letter-spacing: -0.022em; }
   content: "";
   position: absolute;
   inset: 0;
-  background: rgba(235, 244, 255, 0.18);
+  background: rgba(235, 244, 255, 0.35);
 }
 
 @layer components {
@@ -111,11 +111,19 @@ h1, h2, h3 { letter-spacing: -0.022em; }
     mask-composite: exclude;
     pointer-events: none;
   }
-  /* Denser glass for panels that hold lots of text (drawer, toasts) */
+  /* Near-solid glass for surfaces that content scrolls behind (header, sidebar, drawer, toasts) */
   .liquid-glass-strong {
-    --glass-fill-top: rgba(255, 255, 255, 0.82);
-    --glass-fill-bottom: rgba(255, 255, 255, 0.62);
+    --glass-fill-top: rgba(255, 255, 255, 0.96);
+    --glass-fill-bottom: rgba(255, 255, 255, 0.92);
   }
+  /* Glass inside glass: a second backdrop blur renders differently per browser (clear on some phones),
+     so nested panels are a plain light surface instead. */
+  .liquid-glass .liquid-glass,
+  .liquid-glass .btn-glass {
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .liquid-glass .liquid-glass { background: rgba(255, 255, 255, 0.7); }
 
   /* Glossy app-icon tile, like the colored circles on iOS */
   .glass-icon {
@@ -176,8 +184,8 @@ h1, h2, h3 { letter-spacing: -0.022em; }
 select.bg-card, select.bg-background, select.bg-secondary,
 textarea.bg-card, textarea.bg-background, textarea.bg-secondary,
 input.bg-card, input.bg-background {
-  background-color: rgba(255, 255, 255, 0.6);
-  border-color: rgba(255, 255, 255, 0.75);
+  background-color: rgba(255, 255, 255, 0.85);
+  border-color: rgba(226, 232, 240, 0.8);
   box-shadow: inset 0 1px 2px rgba(22, 64, 128, 0.08);
 }
 select:focus-visible, textarea:focus-visible { background-color: rgba(255, 255, 255, 0.9); }
@@ -187,7 +195,27 @@ select:focus-visible, textarea:focus-visible { background-color: rgba(255, 255, 
 .liquid-glass table tbody tr { border-color: rgba(30, 70, 130, 0.07); transition: background-color 0.15s ease; }
 .liquid-glass table tbody tr:hover { background-color: rgba(255, 255, 255, 0.38); }
 
-/* Browsers without backdrop-filter get a solid, readable surface */
+/* Phones: lighter blur (smoother scrolling) and a more solid fill for small text */
+@media (max-width: 767px) {
+  :root {
+    --glass-fill-top: rgba(255, 255, 255, 0.94);
+    --glass-fill-bottom: rgba(255, 255, 255, 0.88);
+  }
+}
+@layer components {
+  /* In the same layer as .liquid-glass, so the "no blur inside glass" rule above still wins */
+  @media (max-width: 767px) {
+    .liquid-glass {
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+    }
+  }
+}
+
+/* Browsers without backdrop-filter, or users who ask for less transparency, get a solid, readable surface */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .liquid-glass { background: rgba(255, 255, 255, 0.92); }
+  .liquid-glass { background: rgba(255, 255, 255, 0.96); }
+}
+@media (prefers-reduced-transparency: reduce) {
+  .liquid-glass { background: rgba(255, 255, 255, 0.98); }
 }
