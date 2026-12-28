@@ -42,7 +42,8 @@ export function ImeiField({ id, label, value, other, onChange }: {
 
 function cameraError(e: unknown): string {
   const name = (e as { name?: string })?.name;
-  if (name === "NotAllowedError") return "Camera access was blocked. Allow the camera for this site in the browser settings, then try again.";
+  if (name === "NotAllowedError") return "Camera access was blocked. Click the icon at the left of the address bar → Camera → Allow, then reload the page.";
+  if (name === "NotReadableError") return "The camera is busy in another app or tab (FaceTime, Zoom, another MoneyMobile tab). Close it and try again.";
   return "No camera is available here. Open MoneyMobile on a phone and scan there, or type the IMEI.";
 }
 
@@ -61,6 +62,7 @@ function ImeiScanner({ ignore, onResult, onClose }: { ignore: string; onResult: 
   const done = useRef<(imei: string) => void>(onResult);
   done.current = onResult;
   const [error, setError] = useState<string | null>(null);
+  const [live, setLive] = useState(false);
 
   useEffect(() => {
     let cancelled = false;
@@ -73,12 +75,9 @@ function ImeiScanner({ ignore, onResult, onClose }: { ignore: string; onResult: 
           import("@zxing/browser"), import("@zxing/library"),
         ]);
         if (cancelled || !videoRef.current) return;
-        // IMEI barcodes are Code 128. Looking only for that format (and trying harder) makes the thin bars
-        // on a box label or a phone screen read far more reliably.
-        const hints = new Map<HintType, unknown>([
-          [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.CODE_128]],
-          [DecodeHintType.TRY_HARDER, true],
-        ]);
+        // IMEI barcodes are Code 128: looking only for that format reads them faster and more reliably.
+        // (No TRY_HARDER: in @zxing/browser 0.2.1 it rotates the frame, which throws and stops the camera.)
+        const hints = new Map<HintType, unknown>([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.CODE_128]]]);
         const reader = new BrowserMultiFormatOneDReader(hints, { delayBetweenScanAttempts: 150 });
         // Ask for HD: at the default 640x480 a barcode is too few pixels wide to read.
         controls = await reader.decodeFromConstraints(
@@ -112,7 +111,13 @@ function ImeiScanner({ ignore, onResult, onClose }: { ignore: string; onResult: 
         ) : (
           <>
             <div className="relative overflow-hidden rounded-xl bg-black">
-              <video ref={videoRef} className="aspect-[4/3] w-full object-cover" muted playsInline />
+              <video ref={videoRef} className="aspect-[4/3] w-full object-cover" muted playsInline onPlaying={() => setLive(true)} />
+              {!live && (
+                <p className="absolute inset-0 flex items-center justify-center p-6 text-center text-sm text-white/90">
+                  Starting the camera… If the browser asks, choose Allow. Still black? Click the icon at the left of the
+                  address bar → Camera → Allow, and close other apps using the camera.
+                </p>
+              )}
               <div className="pointer-events-none absolute inset-x-6 top-1/2 h-0.5 -translate-y-1/2 bg-red-500/80" />
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
