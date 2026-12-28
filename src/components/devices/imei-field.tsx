@@ -55,6 +55,55 @@ function imeiFromBarcode(text: string): string | null {
   return imeiChecksumOk(imei) ? imei : null;
 }
 
+// Ask for HD: at the default 640x480 a barcode is too few pixels wide to read.
+const CAMERA: MediaStreamConstraints = { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } };
+
+type Scan = { stop: () => void };
+type NativeDetector = { detect: (src: HTMLVideoElement) => Promise<{ rawValue: string }[]> };
+type NativeDetectorClass = { new (opts: { formats: string[] }): NativeDetector; getSupportedFormats: () => Promise<string[]> };
+
+// Chrome on Mac and Android has a built-in barcode reader (the system's own, as used by the camera app).
+// It reads small or slightly blurry barcodes on a phone screen far better than a JavaScript reader.
+// Returns null where it isn't available, so the caller falls back to ZXing.
+async function startNativeScan(video: HTMLVideoElement, onText: (t: string) => void, isCancelled: () => boolean): Promise<Scan | null> {
+  const BD = (window as unknown as { BarcodeDetector?: NativeDetectorClass }).BarcodeDetector;
+  if (!BD) return null;
+  try { if (!(await BD.getSupportedFormats()).includes("code_128")) return null; } catch { return null; }
+  const detector = new BD({ formats: ["code_128"] });
+  const stream = await navigator.mediaDevices.getUserMedia(CAMERA);
+  let timer = 0;
+  let stopped = false;
+  const stop = () => {
+    stopped = true;
+    window.clearTimeout(timer);
+    stream.getTracks().forEach((t) => t.stop());
+    if (video.srcObject === stream) video.srcObject = null;
+  };
+  if (isCancelled()) { stop(); return { stop }; }
+  video.srcObject = stream;
+  await video.play().catch(() => undefined);
+  const tick = async () => {
+    if (stopped) return;
+    try { (await detector.detect(video)).forEach((b) => onText(b.rawValue)); } catch { /* frame not ready yet */ }
+    if (!stopped) timer = window.setTimeout(tick, 150);
+  };
+  tick();
+  return { stop };
+}
+
+// Fallback for other browsers (Windows Chrome, Firefox, Safari).
+async function startZxingScan(video: HTMLVideoElement, onText: (t: string) => void, isCancelled: () => boolean): Promise<Scan> {
+  const [{ BrowserMultiFormatOneDReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([
+    import("@zxing/browser"), import("@zxing/library"),
+  ]);
+  if (isCancelled()) return { stop: () => undefined };
+  // IMEI barcodes are Code 128: looking only for that format reads them faster and more reliably.
+  // (No TRY_HARDER: in @zxing/browser 0.2.1 it rotates the frame, which throws and stops the camera.)
+  const hints = new Map<HintType, unknown>([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.CODE_128]]]);
+  const reader = new BrowserMultiFormatOneDReader(hints, { delayBetweenScanAttempts: 150 });
+  return reader.decodeFromConstraints(CAMERA, video, (result) => { if (result) onText(result.getText()); });
+}
+
 // Reads the IMEI barcode (Code 128) from the phone box label or the *#06# screen. Only a valid 15-digit
 // IMEI is accepted, so the box's other barcodes (EAN, serial) are skipped automatically.
 function ImeiScanner({ ignore, onResult, onClose }: { ignore: string; onResult: (imei: string) => void; onClose: () => void }) {
@@ -68,28 +117,19 @@ function ImeiScanner({ ignore, onResult, onClose }: { ignore: string; onResult: 
     let cancelled = false;
     let found = false;
     let controls: { stop: () => void } | undefined;
+    const accept = (text: string) => {
+      const imei = imeiFromBarcode(text);
+      if (found || !imei || imei === ignore) return;
+      found = true;
+      controls?.stop();
+      done.current(imei);
+    };
     (async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error("no camera");
-        const [{ BrowserMultiFormatOneDReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([
-          import("@zxing/browser"), import("@zxing/library"),
-        ]);
-        if (cancelled || !videoRef.current) return;
-        // IMEI barcodes are Code 128: looking only for that format reads them faster and more reliably.
-        // (No TRY_HARDER: in @zxing/browser 0.2.1 it rotates the frame, which throws and stops the camera.)
-        const hints = new Map<HintType, unknown>([[DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.CODE_128]]]);
-        const reader = new BrowserMultiFormatOneDReader(hints, { delayBetweenScanAttempts: 150 });
-        // Ask for HD: at the default 640x480 a barcode is too few pixels wide to read.
-        controls = await reader.decodeFromConstraints(
-          { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } },
-          videoRef.current,
-          (result) => {
-            const imei = imeiFromBarcode(result?.getText() ?? "");
-            if (found || !imei || imei === ignore) return;
-            found = true;
-            controls?.stop();
-            done.current(imei);
-          });
+        const video = videoRef.current;
+        if (!video) return;
+        controls = (await startNativeScan(video, accept, () => cancelled)) ?? (await startZxingScan(video, accept, () => cancelled));
         if (cancelled || found) controls.stop();
       } catch (e) {
         if (!cancelled) setError(cameraError(e));
