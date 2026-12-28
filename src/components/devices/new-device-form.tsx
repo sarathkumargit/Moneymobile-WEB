@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { createDevice, type ActionState } from "@/app/shop/devices/actions";
-import { ImeiField } from "@/components/devices/imei-field";
+import { ImeiField, SerialField } from "@/components/devices/scan-fields";
 const initial: ActionState = {};
 const selectCls = "flex h-10 w-full rounded-lg border border-input bg-card px-3 py-2 text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring";
 function Sub() { const { pending } = useFormStatus(); return <Button type="submit" disabled={pending}>{pending ? "Saving…" : "Register device"}</Button>; }
@@ -28,7 +28,7 @@ export function NewDeviceForm({ models }: { models: { id: string; brand: string;
         <div className="space-y-1.5"><Label htmlFor="variant">Variant</Label><Input id="variant" name="variant" /></div>
         <ImeiField id="imei1" label="IMEI 1" value={imei1} other={imei2} onChange={setImei1} />
         <ImeiField id="imei2" label="IMEI 2" value={imei2} other={imei1} onChange={setImei2} />
-        <div className="space-y-1.5"><Label htmlFor="serial_number">Serial</Label><Input id="serial_number" name="serial_number" /></div>
+        <SerialField />
         <div className="space-y-1.5"><Label htmlFor="color">Color</Label><Input id="color" name="color" /></div>
         <div className="space-y-1.5"><Label htmlFor="storage">Storage</Label><Input id="storage" name="storage" /></div>
         <div className="space-y-1.5"><Label htmlFor="retail_price">Retail price</Label><Input id="retail_price" name="retail_price" type="number" step="0.01" /></div>
