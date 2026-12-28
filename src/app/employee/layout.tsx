@@ -7,5 +7,5 @@ export default async function Layout({ children }: { children: React.ReactNode }
   if (!session) redirect("/login");
   if (session.profile.role !== "employee") redirect(dashboardPath(session.profile.role));
   const name = session.profile.full_name || session.user.email || "Employee";
-  return <DashboardShell role="employee" userName={name} title="Overview">{children}</DashboardShell>;
+  return <DashboardShell role="employee" userName={name} shopId={session.profile.shop_id} title="Overview">{children}</DashboardShell>;
 }

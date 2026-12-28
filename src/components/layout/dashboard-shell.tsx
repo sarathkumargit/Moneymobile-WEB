@@ -4,12 +4,15 @@ import { FlashToaster } from "@/components/layout/flash-toaster";
 import { readFlash } from "@/lib/shared/flash";
 import type { Role } from "@/lib/shared/nav";
 import { roleMeta } from "@/lib/shared/nav";
+import { LicenseBadge } from "@/components/layout/license-badge";
 
 export function DashboardShell({
-  role, userName, children,
+  role, userName, shopId, children,
 }: {
   role: Role;
   userName: string;
+  /** Shows the shop's license pill in the header (shop admin and employee dashboards). */
+  shopId?: string | null;
   title?: string;
   children: React.ReactNode;
 }) {
@@ -29,11 +32,14 @@ export function DashboardShell({
               <p className="text-xs text-slate-600">MoneyMobile workspace</p>
             </div>
           </div>
+          <div className="flex shrink-0 items-center gap-2">
+          {shopId && <LicenseBadge shopId={shopId} />}
           <div className="flex shrink-0 items-center gap-2.5 rounded-full border border-white/60 bg-white/40 py-1 pl-1 pr-1 text-sm text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] sm:pl-4">
             <span className="hidden font-medium sm:inline">{userName}</span>
             <div className="glass-icon glass-icon-blue h-8 w-8 text-sm font-semibold">
               {userName.charAt(0).toUpperCase()}
             </div>
+          </div>
           </div>
           </div>
         </header>
