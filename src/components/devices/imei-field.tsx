@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import type { DecodeHintType as HintType } from "@zxing/library";
 import { ScanLine, X } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -45,6 +46,14 @@ function cameraError(e: unknown): string {
   return "No camera is available here. Open MoneyMobile on a phone and scan there, or type the IMEI.";
 }
 
+// The barcode carries the 15-digit IMEI, on some labels followed by the 2-digit software version.
+function imeiFromBarcode(text: string): string | null {
+  const digits = text.replace(/\D/g, "");
+  if (digits.length !== 15 && digits.length !== 17) return null;
+  const imei = digits.slice(0, 15);
+  return imeiChecksumOk(imei) ? imei : null;
+}
+
 // Reads the IMEI barcode (Code 128) from the phone box label or the *#06# screen. Only a valid 15-digit
 // IMEI is accepted, so the box's other barcodes (EAN, serial) are skipped automatically.
 function ImeiScanner({ ignore, onResult, onClose }: { ignore: string; onResult: (imei: string) => void; onClose: () => void }) {
@@ -60,16 +69,27 @@ function ImeiScanner({ ignore, onResult, onClose }: { ignore: string; onResult: 
     (async () => {
       try {
         if (!navigator.mediaDevices?.getUserMedia) throw new Error("no camera");
-        const { BrowserMultiFormatOneDReader } = await import("@zxing/browser");
+        const [{ BrowserMultiFormatOneDReader }, { BarcodeFormat, DecodeHintType }] = await Promise.all([
+          import("@zxing/browser"), import("@zxing/library"),
+        ]);
         if (cancelled || !videoRef.current) return;
-        controls = await new BrowserMultiFormatOneDReader().decodeFromConstraints(
-          { video: { facingMode: { ideal: "environment" } } }, videoRef.current,
+        // IMEI barcodes are Code 128. Looking only for that format (and trying harder) makes the thin bars
+        // on a box label or a phone screen read far more reliably.
+        const hints = new Map<HintType, unknown>([
+          [DecodeHintType.POSSIBLE_FORMATS, [BarcodeFormat.CODE_128]],
+          [DecodeHintType.TRY_HARDER, true],
+        ]);
+        const reader = new BrowserMultiFormatOneDReader(hints, { delayBetweenScanAttempts: 150 });
+        // Ask for HD: at the default 640x480 a barcode is too few pixels wide to read.
+        controls = await reader.decodeFromConstraints(
+          { video: { facingMode: { ideal: "environment" }, width: { ideal: 1920 }, height: { ideal: 1080 } } },
+          videoRef.current,
           (result) => {
-            const digits = result?.getText().replace(/\D/g, "") ?? "";
-            if (found || !imeiChecksumOk(digits) || digits === ignore) return;
+            const imei = imeiFromBarcode(result?.getText() ?? "");
+            if (found || !imei || imei === ignore) return;
             found = true;
             controls?.stop();
-            done.current(digits);
+            done.current(imei);
           });
         if (cancelled || found) controls.stop();
       } catch (e) {
@@ -96,8 +116,9 @@ function ImeiScanner({ ignore, onResult, onClose }: { ignore: string; onResult: 
               <div className="pointer-events-none absolute inset-x-6 top-1/2 h-0.5 -translate-y-1/2 bg-red-500/80" />
             </div>
             <p className="mt-3 text-sm text-muted-foreground">
-              Point the camera at the IMEI barcode on the phone box or on the <b>*#06#</b> screen. If the box has two IMEI
-              barcodes, cover the one you don&apos;t want.
+              Hold the IMEI barcode (phone box or <b>*#06#</b> screen) close, so it fills most of the frame along the red line.
+              Cover the other IMEI barcode if both are visible. A phone&apos;s back camera reads best; laptop cameras need the
+              barcode very close and steady.
             </p>
           </>
         )}
