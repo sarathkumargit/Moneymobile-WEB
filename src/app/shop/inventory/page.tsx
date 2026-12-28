@@ -18,7 +18,7 @@ export default async function InventoryPage() {
       <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Catalog stock units</p><p className="mt-1 text-2xl font-bold">{totalStock}</p></CardContent></Card>
       <Card><CardContent className="p-5"><p className="text-sm text-muted-foreground">Registered devices</p><p className="mt-1 text-2xl font-bold">{(devices ?? []).length}</p></CardContent></Card>
     </div>
-    <div className="grid gap-6 lg:grid-cols-3">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
       <Card className="lg:col-span-2"><CardHeader><CardTitle>Phone catalog</CardTitle></CardHeader><CardContent className="p-0">
         {(models ?? []).length === 0 ? <p className="p-6 text-sm text-muted-foreground">No models in the catalog yet.</p> : (
         <div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="border-b text-left text-muted-foreground"><th className="p-4 font-medium">Model</th><th className="p-4 font-medium text-right">Retail</th><th className="p-4 font-medium text-right">Stock</th></tr></thead><tbody>

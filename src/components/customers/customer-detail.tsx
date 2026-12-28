@@ -201,9 +201,9 @@ export async function CustomerDetail({ id, backHref }: { id: string; backHref: s
     <Link href={backHref} className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground"><ArrowLeft className="h-4 w-4" /> Back</Link>
 
     <Card><CardContent className="p-6"><div className="flex flex-wrap items-start justify-between gap-4">
-      <div>
-        <h2 className="text-2xl font-bold">{customer.full_name}</h2>
-        <div className="mt-2 space-y-1 text-sm text-muted-foreground">
+      <div className="min-w-0">
+        <h2 className="text-2xl font-bold [overflow-wrap:anywhere]">{customer.full_name}</h2>
+        <div className="mt-2 space-y-1 text-sm text-muted-foreground [&>p]:[overflow-wrap:anywhere]">
           {customer.national_id && <p>NIC: <span className="font-mono">{customer.national_id}</span></p>}
           {customer.phone && <p className="flex items-center gap-1.5"><Phone className="h-3.5 w-3.5" />{customer.phone}</p>}
           {customer.email && <p className="flex items-center gap-1.5"><Mail className="h-3.5 w-3.5" />{customer.email}</p>}
@@ -231,7 +231,7 @@ export async function CustomerDetail({ id, backHref }: { id: string; backHref: s
         {guars.map((g, i) => (
           <div key={g.id} className="rounded-lg border p-4">
             <p className="font-medium">{g.full_name} {g.relationship && <span className="text-xs text-muted-foreground">· {g.relationship}</span>}</p>
-            <div className="mt-1 grid gap-x-6 gap-y-1 text-sm text-muted-foreground sm:grid-cols-2">
+            <div className="mt-1 grid gap-x-6 gap-y-1 text-sm text-muted-foreground sm:grid-cols-2 [&>p]:min-w-0 [&>p]:[overflow-wrap:anywhere]">
               {g.national_id && <p>NIC: <span className="font-mono">{g.national_id}</span></p>}
               {g.phone && <p>Phone: {g.phone}</p>}
               {g.email && <p>Email: {g.email}</p>}
@@ -332,7 +332,7 @@ export async function CustomerDetail({ id, backHref }: { id: string; backHref: s
               <div className="mt-3 space-y-1 border-t pt-3">
                 {released && <p className="text-xs text-muted-foreground">Released to the customer — Lock, Unlock and unlock codes no longer apply to this phone.</p>}
                 <DeviceAdminButtons deviceId={d.id} customerId={customer.id} label={`${d.brand ?? ""} ${d.model ?? "phone"}`.trim()} owed={owingFor(d.id)} canForce={canManage} />
-                {canManage && e && !released && e.status === "enrolled" && <div className="pt-1"><ReleaseCodeButton enrollmentId={e.id} /></div>}
+                {canManage && e && !released && e.status === "enrolled" && <div className="pt-1 max-sm:[&>button]:w-full"><ReleaseCodeButton enrollmentId={e.id} /></div>}
                 <p className="text-xs text-muted-foreground"><b>Reset for resale</b>: selling it again — unlinks it from this customer (factory reset the phone, then run setup). <b>Delete phone</b>: remove it from MoneyMobile completely.</p>
               </div>
             )}
@@ -373,7 +373,7 @@ export async function CustomerDetail({ id, backHref }: { id: string; backHref: s
       {payAgrOpts.length === 0 ? <p className="text-sm text-muted-foreground">No active agreement yet — create one above first.</p> : <NewPaymentForm agreements={payAgrOpts} />}
     </div>
 
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><FileText className="h-4 w-4" /> Installment agreements &amp; payment schedule</CardTitle></CardHeader><CardContent className="space-y-6">
         {agr.length === 0 ? <p className="text-sm text-muted-foreground">No agreements yet.</p> : agr.map((a) => {
           // Paid / Partial worked out from the agreement balance, so the page matches what really came in.

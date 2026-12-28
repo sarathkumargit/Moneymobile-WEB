@@ -96,7 +96,7 @@ export default async function DeviceManagementPage() {
       </tbody></table></div>)}
     </CardContent></Card>
 
-    <div className="grid gap-6 lg:grid-cols-2">
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
       {/* Security / SIM events */}
       <Card><CardHeader><CardTitle className="flex items-center gap-2"><AlertTriangle className="h-4 w-4" /> SIM-change & security events{pendingApprovals > 0 && <Badge variant="warning">{pendingApprovals} pending</Badge>}</CardTitle></CardHeader><CardContent className="p-0">
         {evts.length === 0 ? <p className="p-6 text-sm text-muted-foreground">No events reported.</p> : (

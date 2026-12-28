@@ -13,8 +13,8 @@ export function LicensePill({ lic }: { lic: License }) {
     return (
       <div className="shrink-0 rounded-full border border-emerald-200 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-700 sm:text-sm"
         title={`Unlimited licenses · ${lic.used} used`}>
-        <span className="sm:hidden">Unlimited</span>
-        <span className="hidden sm:inline">Licenses: Unlimited</span>
+        <span className="lg:hidden">Unlimited</span>
+        <span className="hidden lg:inline">Licenses: Unlimited</span>
       </div>
     );
   }
@@ -22,8 +22,8 @@ export function LicensePill({ lic }: { lic: License }) {
   return (
     <div className={`shrink-0 rounded-full border px-3 py-1.5 text-xs font-semibold sm:text-sm ${out ? "border-red-600 bg-red-600 text-white" : "border-red-200 bg-red-50 text-red-700"}`}
       title={out ? "All licenses used. Contact the super admin for more." : `${lic.used} used of ${lic.limit} bought`}>
-      <span className="sm:hidden">{lic.remaining}/{lic.limit} left</span>
-      <span className="hidden sm:inline">Licenses: {lic.remaining} left of {lic.limit} bought</span>
+      <span className="lg:hidden">{lic.remaining}/{lic.limit} left</span>
+      <span className="hidden lg:inline">Licenses: {lic.remaining} left of {lic.limit} bought</span>
     </div>
   );
 }

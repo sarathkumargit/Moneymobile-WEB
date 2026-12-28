@@ -29,13 +29,13 @@ export function DashboardShell({
             <MobileNav role={role} userName={userName} />
             <div className="min-w-0">
               <h1 className="truncate text-lg font-bold tracking-tight text-slate-900 sm:text-xl">{roleMeta[role].title}</h1>
-              <p className="text-xs text-slate-600">MoneyMobile workspace</p>
+              <p className="truncate text-xs text-slate-600">MoneyMobile workspace</p>
             </div>
           </div>
           <div className="flex shrink-0 items-center gap-2">
           {shopId && <LicenseBadge shopId={shopId} />}
           <div className="flex shrink-0 items-center gap-2.5 rounded-full border border-white/60 bg-white/40 py-1 pl-1 pr-1 text-sm text-slate-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.9)] sm:pl-4">
-            <span className="hidden font-medium sm:inline">{userName}</span>
+            <span className="hidden font-medium lg:inline">{userName}</span>
             <div className="glass-icon glass-icon-blue h-8 w-8 text-sm font-semibold">
               {userName.charAt(0).toUpperCase()}
             </div>

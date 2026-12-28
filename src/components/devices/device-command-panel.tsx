@@ -104,7 +104,7 @@ export function DeviceCommandPanel({ deviceId, customerId, commands, owing = 0, 
 
   return (
     <div className="mt-3 space-y-3">
-      <div className="flex flex-wrap items-start gap-3">
+      <div className="flex flex-wrap items-start gap-3 max-sm:grid max-sm:grid-cols-2 max-sm:gap-2 max-sm:[&>*:nth-child(n+3)]:col-span-2 max-sm:[&_button]:w-full">
         <form action={lockAction}>
           <input type="hidden" name="device_id" value={deviceId} />
           <input type="hidden" name="customer_id" value={customerId} />

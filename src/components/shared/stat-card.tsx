@@ -20,12 +20,12 @@ export function StatCard({
   };
   return (
     <Card>
-      <CardContent className="flex flex-col gap-3 p-5">
-        <div className={cn("glass-icon h-11 w-11", toneClasses[tone])}>
+      <CardContent className="flex flex-col gap-3 p-4 sm:p-5">
+        <div className={cn("glass-icon h-10 w-10 sm:h-11 sm:w-11", toneClasses[tone])}>
           <Icon className="h-5 w-5" />
         </div>
         <div className="min-w-0">
-          <p className="truncate text-[26px] font-bold leading-tight tracking-tight text-slate-900">{value}</p>
+          <p className="truncate text-xl font-bold leading-tight tracking-tight text-slate-900 sm:text-[26px]" title={value}>{value}</p>
           <p className="mt-0.5 text-sm font-medium text-slate-600">{label}</p>
           {hint && <p className="mt-1 text-xs text-muted-foreground">{hint}</p>}
         </div>

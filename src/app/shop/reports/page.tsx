@@ -22,7 +22,7 @@ export default async function ReportsPage() {
   const removed = await loadRemovedCustomers(supabase);
   const top = (topOutstanding.data ?? []) as unknown as { id: string; agreement_code: string | null; outstanding_balance: number; customers: { full_name: string } | null }[];
   return (<>
-    <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
       <StatCard label="Customers" value={String(customers.count ?? 0)} icon={Users} />
       <StatCard label="Removed (fully paid)" value={String(removed.length)} icon={UserX} />
       <StatCard label="Devices" value={String(devices.count ?? 0)} icon={HardDrive} />

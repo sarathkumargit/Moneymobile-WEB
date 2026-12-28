@@ -101,7 +101,7 @@ export async function InstallApp() {
         </p>
       </div>
 
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
         <Kit os="windows" title="Windows" icon={MonitorSmartphone} file="setup-windows.bat" run={'If "Windows protected your PC" appears: More info → Run anyway.'} />
         <Kit os="mac" title="macOS" icon={Apple} file="setup-mac.command" run="First time: right-click → Open → Open. After that, double-click." />
       </div>

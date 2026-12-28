@@ -41,14 +41,14 @@ export default async function SuperAdminOverview() {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Registered Shops" value={String(shopsTotal)} icon={Store} hint={`${shopsTotal - suspended} active · ${suspended} suspended`} />
         <StatCard label="Active Agreements" value={String(agreementsActive.count ?? 0)} icon={FileText} tone="success" />
         <StatCard label="Total Outstanding" value={formatCurrency(outstanding)} icon={Wallet} hint="across all shops" />
         <StatCard label="Overdue / Defaulted" value={String(overdue.count ?? 0)} icon={AlertTriangle} tone="danger" />
       </div>
 
-      <div className="grid gap-6 lg:grid-cols-3">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader><CardTitle>Recent installment accounts</CardTitle></CardHeader>
           <CardContent>

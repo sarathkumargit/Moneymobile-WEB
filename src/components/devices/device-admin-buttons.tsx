@@ -12,7 +12,7 @@ export function DeviceAdminButtons({ deviceId, customerId, label, compact, owed 
   const owedNote = owing ? `\n\n⚠ Rs ${Math.round(owed).toLocaleString("en-LK")} is still owed. The agreement and its balance stay on the customer, but MoneyMobile can no longer lock this phone.` : "";
   const forceField = owing && canForce ? <input type="hidden" name="force" value="1" /> : null;
   return (
-    <div className="flex flex-wrap gap-2">
+    <div className={`flex flex-wrap gap-2 ${compact ? "" : "max-sm:grid max-sm:grid-cols-1 max-sm:[&_button]:w-full"}`}>
       <form action={resetDeviceRecord} onSubmit={ask(`Reset ${label} for resale?\n\nThis unlinks it from its customer and clears its history. Then factory reset the phone and run the setup file again — it comes back as a new phone.${owedNote}`)}>
         <input type="hidden" name="device_id" value={deviceId} />{forceField}
         {customerId && <input type="hidden" name="customer_id" value={customerId} />}

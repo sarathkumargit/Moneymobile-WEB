@@ -31,7 +31,7 @@ export default async function ShopOverview() {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Customers" value={String(customers.count ?? 0)} icon={Users} />
         <StatCard label="Devices" value={String(devices.count ?? 0)} icon={HardDrive} tone="success" />
         <StatCard label="Active Agreements" value={String(agreementsActive.count ?? 0)} icon={FileText} />

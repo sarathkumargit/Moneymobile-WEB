@@ -25,7 +25,7 @@ export default async function InventoryPage() {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
         <StatCard label="Phone models" value={String(sum((x) => x.models))} icon={Smartphone} hint="across all shops" />
         <StatCard label="Units in stock (models)" value={String(sum((x) => x.stock))} icon={Boxes} />
         <StatCard label="Phones registered" value={String(sum((x) => x.phones))} icon={Layers} />

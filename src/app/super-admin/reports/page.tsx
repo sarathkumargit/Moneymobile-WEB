@@ -37,7 +37,7 @@ export default async function ReportsPage() {
 
   return (
     <>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3">
         <StatCard label="Financed" value={formatCurrency(totals.financed)} icon={Wallet} hint="all agreements, all shops" />
         <StatCard label="Collected" value={formatCurrency(totals.collected)} icon={HandCoins} tone="success" hint={`${rate}% of collected + outstanding`} />
         <StatCard label="Outstanding" value={formatCurrency(totals.outstanding)} icon={TrendingUp} tone="warning" />
